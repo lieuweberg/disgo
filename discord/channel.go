@@ -503,7 +503,8 @@ func (DMChannel) Type() ChannelType {
 
 // Name returns the username of the first recipient of the [DMChannel].
 func (c DMChannel) Name() string {
-	return c.Recipients[0].Username
+	// return c.Recipients[0].Username
+	return c.Recipients[0].ID.String()
 }
 
 // LastMessageID returns the ID of the last [Message] sent in the [DMChannel]. It may not point to an existing or valid message.

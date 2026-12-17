@@ -4,7 +4,6 @@ import (
 	"iter"
 	"slices"
 	"sync"
-	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -1119,9 +1118,9 @@ func (c *cachesImpl) MemberPermissions(member discord.Member) discord.Permission
 			return discord.PermissionsAll
 		}
 	}
-	if member.CommunicationDisabledUntil != nil && member.CommunicationDisabledUntil.After(time.Now()) {
-		permissions &= discord.PermissionViewChannel | discord.PermissionReadMessageHistory
-	}
+	// if member.CommunicationDisabledUntil != nil && member.CommunicationDisabledUntil.After(time.Now()) {
+	// 	permissions &= discord.PermissionViewChannel | discord.PermissionReadMessageHistory
+	// }
 	return permissions
 }
 
@@ -1164,9 +1163,9 @@ func (c *cachesImpl) MemberPermissionsInChannel(channel discord.GuildChannel, me
 		permissions |= overwrite.Allow
 	}
 
-	if member.CommunicationDisabledUntil != nil && member.CommunicationDisabledUntil.After(time.Now()) {
-		permissions &= discord.PermissionViewChannel | discord.PermissionReadMessageHistory
-	}
+	// if member.CommunicationDisabledUntil != nil && member.CommunicationDisabledUntil.After(time.Now()) {
+	// 	permissions &= discord.PermissionViewChannel | discord.PermissionReadMessageHistory
+	// }
 
 	return permissions
 }

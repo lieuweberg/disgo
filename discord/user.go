@@ -1,7 +1,6 @@
 package discord
 
 import (
-	"strconv"
 	"time"
 
 	"github.com/disgoorg/omit"
@@ -85,30 +84,30 @@ var _ Mentionable = (*User)(nil)
 type User struct {
 	// ID is the user's id.
 	ID snowflake.ID `json:"id"`
-	// Username is the user's username, not unique across the platform.
-	Username string `json:"username"`
-	// Discriminator is the user's Discord-tag.
-	Discriminator string `json:"discriminator"`
-	// GlobalName is the user's display name, if it is set.
-	GlobalName *string `json:"global_name"`
-	// Avatar is the user's avatar hash.
-	Avatar *string `json:"avatar"`
-	// Banner is the user's banner hash.
-	Banner *string `json:"banner"`
-	// AccentColor is the user's banner color encoded as an integer representation of hexadecimal color code.
-	AccentColor *int `json:"accent_color"`
+	// // Username is the user's username, not unique across the platform.
+	// Username string `json:"username"`
+	// // Discriminator is the user's Discord-tag.
+	// Discriminator string `json:"discriminator"`
+	// // GlobalName is the user's display name, if it is set.
+	// GlobalName *string `json:"global_name"`
+	// // Avatar is the user's avatar hash.
+	// Avatar *string `json:"avatar"`
+	// // Banner is the user's banner hash.
+	// Banner *string `json:"banner"`
+	// // AccentColor is the user's banner color encoded as an integer representation of hexadecimal color code.
+	// AccentColor *int `json:"accent_color"`
 	// Bot is whether the user belongs to an OAuth2 [Application].
 	Bot bool `json:"bot"`
-	// System is whether the user is an Official Discord System user (part of the urgent message system).
-	System bool `json:"system"`
-	// PublicFlags are the public flags ([UserFlags]) on a user's account.
-	PublicFlags UserFlags `json:"public_flags"`
-	// AvatarDecorationData is the [AvatarDecorationData] for the user's avatar decoration.
-	AvatarDecorationData *AvatarDecorationData `json:"avatar_decoration_data"`
-	// Collectibles is the data for the user's [Collectibles].
-	Collectibles *Collectibles `json:"collectibles"`
-	// PrimaryGuild is the user's primary guild ([PrimaryGuild]).
-	PrimaryGuild *PrimaryGuild `json:"primary_guild"`
+	// // System is whether the user is an Official Discord System user (part of the urgent message system).
+	// System bool `json:"system"`
+	// // PublicFlags are the public flags ([UserFlags]) on a user's account.
+	// PublicFlags UserFlags `json:"public_flags"`
+	// // AvatarDecorationData is the [AvatarDecorationData] for the user's avatar decoration.
+	// AvatarDecorationData *AvatarDecorationData `json:"avatar_decoration_data"`
+	// // Collectibles is the data for the user's [Collectibles].
+	// Collectibles *Collectibles `json:"collectibles"`
+	// // PrimaryGuild is the user's primary guild ([PrimaryGuild]).
+	// PrimaryGuild *PrimaryGuild `json:"primary_guild"`
 }
 
 func (User) isMentionableValue() {}
@@ -123,84 +122,84 @@ func (u User) Mention() string {
 	return u.String()
 }
 
-// Tag returns a formatted string of "Username#Discriminator", falling back to the username if discriminator is "0".
-func (u User) Tag() string {
-	return UserTag(u.Username, u.Discriminator)
-}
+// // Tag returns a formatted string of "Username#Discriminator", falling back to the username if discriminator is "0".
+// func (u User) Tag() string {
+// 	return UserTag(u.Username, u.Discriminator)
+// }
 
-// EffectiveName returns the global (display) name of the user if set, falling back to the username.
-func (u User) EffectiveName() string {
-	if u.GlobalName != nil {
-		return *u.GlobalName
-	}
-	return u.Username
-}
+// // EffectiveName returns the global (display) name of the user if set, falling back to the username.
+// func (u User) EffectiveName() string {
+// 	if u.GlobalName != nil {
+// 		return *u.GlobalName
+// 	}
+// 	return u.Username
+// }
 
-// EffectiveAvatarURL returns the avatar URL of the user if set, falling back to the default avatar URL ([User.DefaultAvatarURL]).
-func (u User) EffectiveAvatarURL(opts ...CDNOpt) string {
-	if u.Avatar == nil {
-		return u.DefaultAvatarURL(opts...)
-	}
-	return formatAssetURL(UserAvatar, opts, u.ID, *u.Avatar)
-}
+// // EffectiveAvatarURL returns the avatar URL of the user if set, falling back to the default avatar URL ([User.DefaultAvatarURL]).
+// func (u User) EffectiveAvatarURL(opts ...CDNOpt) string {
+// 	if u.Avatar == nil {
+// 		return u.DefaultAvatarURL(opts...)
+// 	}
+// 	return formatAssetURL(UserAvatar, opts, u.ID, *u.Avatar)
+// }
 
-// AvatarURL returns the avatar URL of the user if set or nil.
-func (u User) AvatarURL(opts ...CDNOpt) *string {
-	if u.Avatar == nil {
-		return nil
-	}
-	url := formatAssetURL(UserAvatar, opts, u.ID, *u.Avatar)
-	return &url
-}
+// // AvatarURL returns the avatar URL of the user if set or nil.
+// func (u User) AvatarURL(opts ...CDNOpt) *string {
+// 	if u.Avatar == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(UserAvatar, opts, u.ID, *u.Avatar)
+// 	return &url
+// }
 
-// DefaultAvatarURL calculates and returns the default avatar URL.
-func (u User) DefaultAvatarURL(opts ...CDNOpt) string {
-	discriminator, err := strconv.Atoi(u.Discriminator)
-	if err != nil {
-		return ""
-	}
-	index := discriminator % 5
-	if index == 0 { // new username system
-		index = int((u.ID >> 22) % 6)
-	}
-	return formatAssetURL(DefaultUserAvatar, opts, index)
-}
+// // DefaultAvatarURL calculates and returns the default avatar URL.
+// func (u User) DefaultAvatarURL(opts ...CDNOpt) string {
+// 	discriminator, err := strconv.Atoi(u.Discriminator)
+// 	if err != nil {
+// 		return ""
+// 	}
+// 	index := discriminator % 5
+// 	if index == 0 { // new username system
+// 		index = int((u.ID >> 22) % 6)
+// 	}
+// 	return formatAssetURL(DefaultUserAvatar, opts, index)
+// }
 
-// BannerURL returns the banner URL if set or nil.
-func (u User) BannerURL(opts ...CDNOpt) *string {
-	if u.Banner == nil {
-		return nil
-	}
-	url := formatAssetURL(UserBanner, opts, u.ID, *u.Banner)
-	return &url
-}
+// // BannerURL returns the banner URL if set or nil.
+// func (u User) BannerURL(opts ...CDNOpt) *string {
+// 	if u.Banner == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(UserBanner, opts, u.ID, *u.Banner)
+// 	return &url
+// }
 
-// AvatarDecorationURL returns the avatar decoration URL if set or nil.
-func (u User) AvatarDecorationURL(opts ...CDNOpt) *string {
-	if u.AvatarDecorationData == nil {
-		return nil
-	}
-	url := formatAssetURL(AvatarDecoration, opts, u.AvatarDecorationData.Asset)
-	return &url
-}
+// // AvatarDecorationURL returns the avatar decoration URL if set or nil.
+// func (u User) AvatarDecorationURL(opts ...CDNOpt) *string {
+// 	if u.AvatarDecorationData == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(AvatarDecoration, opts, u.AvatarDecorationData.Asset)
+// 	return &url
+// }
 
-// CollectiblesNameplateURL returns the nameplate asset URL if set or nil.
-func (u User) CollectiblesNameplateURL(opts ...CDNOpt) *string {
-	if u.Collectibles == nil || u.Collectibles.Nameplate == nil {
-		return nil
-	}
-	url := formatAssetURL(NameplateAsset, opts, u.Collectibles.Nameplate.Asset)
-	return &url
-}
+// // CollectiblesNameplateURL returns the nameplate asset URL if set or nil.
+// func (u User) CollectiblesNameplateURL(opts ...CDNOpt) *string {
+// 	if u.Collectibles == nil || u.Collectibles.Nameplate == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(NameplateAsset, opts, u.Collectibles.Nameplate.Asset)
+// 	return &url
+// }
 
-// GuildTagURL returns the server tag badge URL if the user has a primary [Guild] ([User.PrimaryGuild]) or nil.
-func (u User) GuildTagURL(opts ...CDNOpt) *string {
-	if u.PrimaryGuild == nil {
-		return nil
-	}
-	url := formatAssetURL(GuildTagBadge, opts, u.PrimaryGuild.IdentityGuildID, u.PrimaryGuild.Badge)
-	return &url
-}
+// // GuildTagURL returns the server tag badge URL if the user has a primary [Guild] ([User.PrimaryGuild]) or nil.
+// func (u User) GuildTagURL(opts ...CDNOpt) *string {
+// 	if u.PrimaryGuild == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(GuildTagBadge, opts, u.PrimaryGuild.IdentityGuildID, u.PrimaryGuild.Badge)
+// 	return &url
+// }
 
 // CreatedAt returns the creation time of the user, derived from its ID.
 func (u User) CreatedAt() time.Time {

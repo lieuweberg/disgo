@@ -21,13 +21,13 @@ func PolicyMembersInclude(guildIDs ...snowflake.ID) Policy[discord.Member] {
 	}
 }
 
-// PolicyMembersPending is a [Policy] that will only cache members ([discord.Member]) that are pending,
-// meaning they have not yet passed the guild's Membership Screening requirements.
-//
-// See: https://discord.com/developers/docs/resources/guild#guild-member-object
-func PolicyMembersPending(member discord.Member) bool {
-	return member.Pending
-}
+// // PolicyMembersPending is a [Policy] that will only cache members ([discord.Member]) that are pending,
+// // meaning they have not yet passed the guild's Membership Screening requirements.
+// //
+// // See: https://discord.com/developers/docs/resources/guild#guild-member-object
+// func PolicyMembersPending(member discord.Member) bool {
+// 	return member.Pending
+// }
 
 // PolicyMembersInVoice returns a [Policy] that will only cache members ([discord.Member]) that have a cached [discord.VoiceState],
 // meaning they are connected to an audio channel.

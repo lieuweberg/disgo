@@ -17,34 +17,34 @@ var _ Mentionable = (*Member)(nil)
 type Member struct {
 	// User is the [User] this guild member represents.
 	User User `json:"user"`
-	// Nick is this user's guild nickname.
-	Nick *string `json:"nick"`
-	// Avatar is the member's guild avatar hash.
-	Avatar *string `json:"avatar"`
-	// Banner is the member's guild banner hash.
-	Banner *string `json:"banner"`
+	// // Nick is this user's guild nickname.
+	// Nick *string `json:"nick"`
+	// // Avatar is the member's guild avatar hash.
+	// Avatar *string `json:"avatar"`
+	// // Banner is the member's guild banner hash.
+	// Banner *string `json:"banner"`
 	// RoleIDs is an array of [Role] ids.
 	RoleIDs []snowflake.ID `json:"roles,omitempty"`
-	// JoinedAt is when the user joined the guild.
-	// Members retrieved from [github.com/disgoorg/disgo/gateway.EventTypeVoiceStateUpdate] events have this set to nil if they were invited as a guest.
-	JoinedAt *time.Time `json:"joined_at"`
-	// PremiumSince is when the user started boosting the guild.
-	PremiumSince *time.Time `json:"premium_since,omitempty"`
-	// Deaf is whether the user is deafened in voice channels.
-	Deaf bool `json:"deaf,omitempty"`
-	// Mute is whether the user is muted in voice channels.
-	Mute bool `json:"mute,omitempty"`
-	// Flags are the guild [MemberFlags] represented as a bit set, defaults to 0.
-	Flags MemberFlags `json:"flags"`
-	// Pending is whether the user has not yet passed the guild's Membership Screening requirements.
-	Pending bool `json:"pending"`
-	// CommunicationDisabledUntil is when the user's timeout will expire and the user will be able to communicate in the guild again,
-	// nil or a time in the past if the user is not timed out.
-	CommunicationDisabledUntil *time.Time `json:"communication_disabled_until"`
-	// AvatarDecorationData is the [AvatarDecorationData] for the member's guild avatar decoration.
-	AvatarDecorationData *AvatarDecorationData `json:"avatar_decoration_data"`
-	// Collectibles is the data for the member's [Collectibles].
-	Collectibles *Collectibles `json:"collectibles"`
+	// // JoinedAt is when the user joined the guild.
+	// // Members retrieved from [github.com/disgoorg/disgo/gateway.EventTypeVoiceStateUpdate] events have this set to nil if they were invited as a guest.
+	// JoinedAt *time.Time `json:"joined_at"`
+	// // PremiumSince is when the user started boosting the guild.
+	// PremiumSince *time.Time `json:"premium_since,omitempty"`
+	// // Deaf is whether the user is deafened in voice channels.
+	// Deaf bool `json:"deaf,omitempty"`
+	// // Mute is whether the user is muted in voice channels.
+	// Mute bool `json:"mute,omitempty"`
+	// // Flags are the guild [MemberFlags] represented as a bit set, defaults to 0.
+	// Flags MemberFlags `json:"flags"`
+	// // Pending is whether the user has not yet passed the guild's Membership Screening requirements.
+	// Pending bool `json:"pending"`
+	// // CommunicationDisabledUntil is when the user's timeout will expire and the user will be able to communicate in the guild again,
+	// // nil or a time in the past if the user is not timed out.
+	// CommunicationDisabledUntil *time.Time `json:"communication_disabled_until"`
+	// // AvatarDecorationData is the [AvatarDecorationData] for the member's guild avatar decoration.
+	// AvatarDecorationData *AvatarDecorationData `json:"avatar_decoration_data"`
+	// // Collectibles is the data for the member's [Collectibles].
+	// Collectibles *Collectibles `json:"collectibles"`
 
 	// GuildID is the id of the [Guild] this member belongs to.
 	// It is not present everywhere in the API and often populated by disgo.
@@ -61,76 +61,76 @@ func (m Member) Mention() string {
 	return m.String()
 }
 
-// EffectiveName returns the nickname of the member if set, falling back to [User.EffectiveName].
-func (m Member) EffectiveName() string {
-	if m.Nick != nil {
-		return *m.Nick
-	}
-	return m.User.EffectiveName()
-}
+// // EffectiveName returns the nickname of the member if set, falling back to [User.EffectiveName].
+// func (m Member) EffectiveName() string {
+// 	if m.Nick != nil {
+// 		return *m.Nick
+// 	}
+// 	return m.User.EffectiveName()
+// }
 
-// EffectiveAvatarURL returns the guild-specific avatar URL of the user if set, falling back to [User.EffectiveAvatarURL].
-func (m Member) EffectiveAvatarURL(opts ...CDNOpt) string {
-	if m.Avatar == nil {
-		return m.User.EffectiveAvatarURL(opts...)
-	}
-	return formatAssetURL(MemberAvatar, opts, m.GuildID, m.User.ID, *m.Avatar)
-}
+// // EffectiveAvatarURL returns the guild-specific avatar URL of the user if set, falling back to [User.EffectiveAvatarURL].
+// func (m Member) EffectiveAvatarURL(opts ...CDNOpt) string {
+// 	if m.Avatar == nil {
+// 		return m.User.EffectiveAvatarURL(opts...)
+// 	}
+// 	return formatAssetURL(MemberAvatar, opts, m.GuildID, m.User.ID, *m.Avatar)
+// }
 
-// AvatarURL returns the guild-specific avatar URL of the user if set or nil.
-func (m Member) AvatarURL(opts ...CDNOpt) *string {
-	if m.Avatar == nil {
-		return nil
-	}
-	url := formatAssetURL(MemberAvatar, opts, m.GuildID, m.User.ID, *m.Avatar)
-	return &url
-}
+// // AvatarURL returns the guild-specific avatar URL of the user if set or nil.
+// func (m Member) AvatarURL(opts ...CDNOpt) *string {
+// 	if m.Avatar == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(MemberAvatar, opts, m.GuildID, m.User.ID, *m.Avatar)
+// 	return &url
+// }
 
-// EffectiveBannerURL returns the guild-specific banner URL of the user if set, falling back to [User.BannerURL].
-func (m Member) EffectiveBannerURL(opts ...CDNOpt) string {
-	if m.Banner == nil {
-		if banner := m.User.BannerURL(opts...); banner != nil {
-			return *banner
-		}
-		return ""
-	}
-	return formatAssetURL(MemberBanner, opts, m.GuildID, m.User.ID, *m.Banner)
-}
+// // EffectiveBannerURL returns the guild-specific banner URL of the user if set, falling back to [User.BannerURL].
+// func (m Member) EffectiveBannerURL(opts ...CDNOpt) string {
+// 	if m.Banner == nil {
+// 		if banner := m.User.BannerURL(opts...); banner != nil {
+// 			return *banner
+// 		}
+// 		return ""
+// 	}
+// 	return formatAssetURL(MemberBanner, opts, m.GuildID, m.User.ID, *m.Banner)
+// }
 
-// BannerURL returns the guild-specific banner URL of the user if set or nil.
-func (m Member) BannerURL(opts ...CDNOpt) *string {
-	if m.Banner == nil {
-		return nil
-	}
-	url := formatAssetURL(MemberBanner, opts, m.GuildID, m.User.ID, *m.Banner)
-	return &url
-}
+// // BannerURL returns the guild-specific banner URL of the user if set or nil.
+// func (m Member) BannerURL(opts ...CDNOpt) *string {
+// 	if m.Banner == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(MemberBanner, opts, m.GuildID, m.User.ID, *m.Banner)
+// 	return &url
+// }
 
-// AvatarDecorationURL returns the avatar decoration URL if set or nil.
-func (m Member) AvatarDecorationURL(opts ...CDNOpt) *string {
-	if m.AvatarDecorationData == nil {
-		return nil
-	}
-	url := formatAssetURL(AvatarDecoration, opts, m.AvatarDecorationData.Asset)
-	return &url
-}
+// // AvatarDecorationURL returns the avatar decoration URL if set or nil.
+// func (m Member) AvatarDecorationURL(opts ...CDNOpt) *string {
+// 	if m.AvatarDecorationData == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(AvatarDecoration, opts, m.AvatarDecorationData.Asset)
+// 	return &url
+// }
 
-// CollectiblesNameplateURL returns the nameplate asset URL if set or nil.
-func (m Member) CollectiblesNameplateURL(opts ...CDNOpt) *string {
-	if m.Collectibles == nil || m.Collectibles.Nameplate == nil {
-		return nil
-	}
-	url := formatAssetURL(NameplateAsset, opts, m.Collectibles.Nameplate.Asset)
-	return &url
-}
+// // CollectiblesNameplateURL returns the nameplate asset URL if set or nil.
+// func (m Member) CollectiblesNameplateURL(opts ...CDNOpt) *string {
+// 	if m.Collectibles == nil || m.Collectibles.Nameplate == nil {
+// 		return nil
+// 	}
+// 	url := formatAssetURL(NameplateAsset, opts, m.Collectibles.Nameplate.Asset)
+// 	return &url
+// }
 
-// EffectiveCollectiblesNameplateURL returns the guild-specific nameplate URL if set, falling back to the user-level nameplate URL from [User.CollectiblesNameplateURL].
-func (m Member) EffectiveCollectiblesNameplateURL(opts ...CDNOpt) *string {
-	if url := m.CollectiblesNameplateURL(opts...); url != nil {
-		return url
-	}
-	return m.User.CollectiblesNameplateURL(opts...)
-}
+// // EffectiveCollectiblesNameplateURL returns the guild-specific nameplate URL if set, falling back to the user-level nameplate URL from [User.CollectiblesNameplateURL].
+// func (m Member) EffectiveCollectiblesNameplateURL(opts ...CDNOpt) *string {
+// 	if url := m.CollectiblesNameplateURL(opts...); url != nil {
+// 		return url
+// 	}
+// 	return m.User.CollectiblesNameplateURL(opts...)
+// }
 
 // CreatedAt returns the creation time of the member's [User], derived from the user's ID.
 func (m Member) CreatedAt() time.Time {
