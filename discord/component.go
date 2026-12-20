@@ -59,6 +59,15 @@ const (
 	ComponentTypeCheckboxGroup
 	// ComponentTypeCheckbox is a single checkbox for a yes/no choice.
 	ComponentTypeCheckbox
+	// ComponentTypeCollapsible is a layout component that lets users expand or collapse groups of components.
+	ComponentTypeCollapsible
+	// ComponentTypeOverflowMenu is a menu of grouped [ComponentTypeMenuActionItem] components shown when clicked.
+	ComponentTypeOverflowMenu
+	// ComponentTypeMenuActionItem is an item inside an [ComponentTypeOverflowMenu] component.
+	ComponentTypeMenuActionItem
+	_
+	// ComponentTypeColorPicker is a color selection input.
+	ComponentTypeColorPicker
 )
 
 // Component is an interface for all components.
@@ -82,6 +91,10 @@ const (
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [ColorPickerComponent] (only supported in modals)
+//   - [CollapsibleComponent]
+//   - [OverflowMenuComponent]
+//   - [MenuActionItemComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#component-object
@@ -117,6 +130,7 @@ type ComponentIter interface {
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [MenuActionItemComponent]
 //   - [UnknownComponent]
 type InteractiveComponent interface {
 	Component
@@ -125,6 +139,25 @@ type InteractiveComponent interface {
 	GetCustomID() string
 	// interactiveComponent is a marker to simulate unions.
 	interactiveComponent()
+}
+
+// ActionRowSubComponent is an interface for all components that can be present in an [ActionRowComponent].
+//
+//   - [ButtonComponent]
+//   - [StringSelectMenuComponent]
+//   - [TextInputComponent] (only supported in modals)
+//   - [UserSelectMenuComponent]
+//   - [RoleSelectMenuComponent]
+//   - [MentionableSelectMenuComponent]
+//   - [ChannelSelectMenuComponent]
+//   - [OverflowMenuComponent]
+//   - [UnknownComponent]
+//
+// See: https://discord.com/developers/docs/components/reference#action-row-action-row-child-components
+type ActionRowSubComponent interface {
+	Component
+	// actionRowSubComponent is a marker to simulate unions.
+	actionRowSubComponent()
 }
 
 // LayoutComponent is an interface for all components that can be present as a top level component in a [Message].
@@ -137,6 +170,7 @@ type InteractiveComponent interface {
 //   - [SeparatorComponent]
 //   - [ContainerComponent]
 //   - [LabelComponent] (only supported in modals)
+//   - [CollapsibleComponent]
 //   - [UnknownComponent]
 type LayoutComponent interface {
 	Component
@@ -160,6 +194,7 @@ type SectionSubComponent interface {
 //
 //   - [ButtonComponent]
 //   - [ThumbnailComponent]
+//   - [OverflowMenuComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#section-section-accessory-components
@@ -177,6 +212,7 @@ type SectionAccessoryComponent interface {
 //   - [MediaGalleryComponent]
 //   - [FileComponent]
 //   - [SeparatorComponent]
+//   - [CollapsibleComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#container-container-child-components
@@ -184,6 +220,23 @@ type ContainerSubComponent interface {
 	Component
 	// containerSubComponent is a marker to simulate unions.
 	containerSubComponent()
+}
+
+// CollapsibleSubComponent is an interface for all components that can be present in a [CollapsibleItem].
+//
+//   - [ActionRowComponent]
+//   - [SectionComponent]
+//   - [TextDisplayComponent]
+//   - [MediaGalleryComponent]
+//   - [FileComponent]
+//   - [SeparatorComponent]
+//   - [UnknownComponent]
+//
+// See: https://discord.com/developers/docs/components/reference#collapsible-collapsible-item-child-components
+type CollapsibleSubComponent interface {
+	Component
+	// collapsibleSubComponent is a marker to simulate unions.
+	collapsibleSubComponent()
 }
 
 // LabelSubComponent is an interface for all components that can be present in a [LabelComponent].
@@ -198,6 +251,7 @@ type ContainerSubComponent interface {
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [ColorPickerComponent] (only supported in modals)
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#label-label-child-components
@@ -328,6 +382,27 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 		var v CheckboxComponent
 		err = json.Unmarshal(data, &v)
 		component = v
+
+	case ComponentTypeCollapsible:
+		var v CollapsibleComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
+	case ComponentTypeColorPicker:
+		var v ColorPickerComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
+	case ComponentTypeOverflowMenu:
+		var v OverflowMenuComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
+	case ComponentTypeMenuActionItem:
+		var v MenuActionItemComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
 	default:
 		var v UnknownComponent
 		err = json.Unmarshal(data, &v)
@@ -373,28 +448,29 @@ func (c ComponentEmoji) WithAnimated(animated bool) ComponentEmoji {
 	return c
 }
 
-// NewActionRow creates a new [ActionRowComponent] with the provided [InteractiveComponent] values.
-func NewActionRow(components ...InteractiveComponent) ActionRowComponent {
+// NewActionRow creates a new [ActionRowComponent] with the provided [ActionRowSubComponent] values.
+func NewActionRow(components ...ActionRowSubComponent) ActionRowComponent {
 	return ActionRowComponent{
 		Components: components,
 	}
 }
 
 var (
-	_ Component             = (*ActionRowComponent)(nil)
-	_ LayoutComponent       = (*ActionRowComponent)(nil)
-	_ ContainerSubComponent = (*ActionRowComponent)(nil)
-	_ ComponentIter         = (*ActionRowComponent)(nil)
+	_ Component               = (*ActionRowComponent)(nil)
+	_ LayoutComponent         = (*ActionRowComponent)(nil)
+	_ ContainerSubComponent   = (*ActionRowComponent)(nil)
+	_ CollapsibleSubComponent = (*ActionRowComponent)(nil)
+	_ ComponentIter           = (*ActionRowComponent)(nil)
 )
 
-// ActionRowComponent is a top-level layout component used to display a row of [InteractiveComponent] values.
+// ActionRowComponent is a top-level layout component used to display a row of [ActionRowSubComponent] values.
 //
 // See: https://discord.com/developers/docs/components/reference#action-row
 type ActionRowComponent struct {
 	// ID is an optional identifier for the component.
 	ID int `json:"id,omitempty"`
-	// Components are up to 5 interactive [ButtonComponent] values or a single select component.
-	Components []InteractiveComponent `json:"components"`
+	// Components are up to 5 [ButtonComponent] and [OverflowMenuComponent] values combined or a single select component.
+	Components []ActionRowSubComponent `json:"components"`
 }
 
 // MarshalJSON implements [json.Marshaler].
@@ -420,10 +496,10 @@ func (c *ActionRowComponent) UnmarshalJSON(data []byte) error {
 	}
 
 	c.ID = actionRowComponent.ID
-	components := make([]InteractiveComponent, 0, len(actionRowComponent.Components))
+	components := make([]ActionRowSubComponent, 0, len(actionRowComponent.Components))
 	for _, component := range actionRowComponent.Components {
-		if interactive, ok := component.Component.(InteractiveComponent); ok {
-			components = append(components, interactive)
+		if sub, ok := component.Component.(ActionRowSubComponent); ok {
+			components = append(components, sub)
 		}
 	}
 	c.Components = components
@@ -440,16 +516,24 @@ func (c ActionRowComponent) GetID() int {
 	return c.ID
 }
 
-func (ActionRowComponent) component()             {}
-func (ActionRowComponent) layoutComponent()       {}
-func (ActionRowComponent) containerSubComponent() {}
+func (ActionRowComponent) component()               {}
+func (ActionRowComponent) layoutComponent()         {}
+func (ActionRowComponent) containerSubComponent()   {}
+func (ActionRowComponent) collapsibleSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values of the [ActionRowComponent].
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the [ActionRowComponent] and their sub [Component] values.
 func (c ActionRowComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
 			if !yield(cc) {
 				return
+			}
+			if ic, ok := cc.(ComponentIter); ok {
+				for ccc := range ic.SubComponents() {
+					if !yield(ccc) {
+						return
+					}
+				}
 			}
 		}
 	}
@@ -461,14 +545,14 @@ func (c ActionRowComponent) WithID(id int) ActionRowComponent {
 	return c
 }
 
-// WithComponents returns a new [ActionRowComponent] with the provided [InteractiveComponent] values.
-func (c ActionRowComponent) WithComponents(components ...InteractiveComponent) ActionRowComponent {
+// WithComponents returns a new [ActionRowComponent] with the provided [ActionRowSubComponent] values.
+func (c ActionRowComponent) WithComponents(components ...ActionRowSubComponent) ActionRowComponent {
 	c.Components = components
 	return c
 }
 
-// UpdateComponent returns a new [ActionRowComponent] with the [InteractiveComponent] which has the id replaced with the provided component.
-func (c ActionRowComponent) UpdateComponent(id int, component InteractiveComponent) ActionRowComponent {
+// UpdateComponent returns a new [ActionRowComponent] with the [ActionRowSubComponent] which has the id replaced with the provided component.
+func (c ActionRowComponent) UpdateComponent(id int, component ActionRowSubComponent) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
 			c.Components[i] = component
@@ -478,13 +562,13 @@ func (c ActionRowComponent) UpdateComponent(id int, component InteractiveCompone
 	return c
 }
 
-// AddComponents returns a new [ActionRowComponent] with the provided [InteractiveComponent] values added.
-func (c ActionRowComponent) AddComponents(components ...InteractiveComponent) ActionRowComponent {
+// AddComponents returns a new [ActionRowComponent] with the provided [ActionRowSubComponent] values added.
+func (c ActionRowComponent) AddComponents(components ...ActionRowSubComponent) ActionRowComponent {
 	c.Components = append(c.Components, components...)
 	return c
 }
 
-// RemoveComponent returns a new [ActionRowComponent] with the [InteractiveComponent] which has the provided id removed.
+// RemoveComponent returns a new [ActionRowComponent] with the [ActionRowSubComponent] which has the provided id removed.
 func (c ActionRowComponent) RemoveComponent(id int) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -583,6 +667,7 @@ func NewPremiumButton(skuID snowflake.ID) ButtonComponent {
 var (
 	_ Component                 = (*ButtonComponent)(nil)
 	_ InteractiveComponent      = (*ButtonComponent)(nil)
+	_ ActionRowSubComponent     = (*ButtonComponent)(nil)
 	_ SectionAccessoryComponent = (*ButtonComponent)(nil)
 )
 
@@ -638,6 +723,7 @@ func (c ButtonComponent) GetCustomID() string {
 
 func (ButtonComponent) component()                 {}
 func (ButtonComponent) interactiveComponent()      {}
+func (ButtonComponent) actionRowSubComponent()     {}
 func (ButtonComponent) sectionAccessoryComponent() {}
 
 // WithID returns a new [ButtonComponent] with the provided id.
@@ -697,6 +783,305 @@ func (c ButtonComponent) AsDisabled() ButtonComponent {
 // WithDisabled returns a new [ButtonComponent] but disabled/enabled.
 func (c ButtonComponent) WithDisabled(disabled bool) ButtonComponent {
 	c.Disabled = disabled
+	return c
+}
+
+// MenuActionItemStyle defines how the [MenuActionItemComponent] looks like and which fields are valid for it.
+// Non-link items must have a custom_id and cannot have a url. Link items must have a url and cannot have a custom_id.
+//
+// See: https://discord.com/developers/docs/components/reference#menu-action-item-menu-action-item-styles
+type MenuActionItemStyle int
+
+// Supported MenuActionItemStyle values.
+const (
+	// MenuActionItemStyleDefault is for a standard action. Requires a custom_id.
+	MenuActionItemStyleDefault MenuActionItemStyle = iota + 1
+	// MenuActionItemStyleDanger is for an action with irreversible consequences. Requires a custom_id.
+	MenuActionItemStyleDanger
+	// MenuActionItemStyleLink navigates to a URL. Requires a url.
+	MenuActionItemStyleLink
+)
+
+// NewMenuActionItem creates a new [MenuActionItemComponent] with the provided parameters. Link menu action items need a URL and other menu action items need a customID.
+func NewMenuActionItem(style MenuActionItemStyle, label string, customID string, url string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    style,
+		CustomID: customID,
+		URL:      url,
+		Label:    label,
+	}
+}
+
+// NewDefaultMenuActionItem creates a new [MenuActionItemComponent] with [MenuActionItemStyleDefault] & the provided parameters.
+func NewDefaultMenuActionItem(label string, customID string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    MenuActionItemStyleDefault,
+		Label:    label,
+		CustomID: customID,
+	}
+}
+
+// NewDangerMenuActionItem creates a new [MenuActionItemComponent] with [MenuActionItemStyleDanger] & the provided parameters.
+func NewDangerMenuActionItem(label string, customID string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    MenuActionItemStyleDanger,
+		Label:    label,
+		CustomID: customID,
+	}
+}
+
+// NewLinkMenuActionItem creates a new link [MenuActionItemComponent] with [MenuActionItemStyleLink] & the provided parameters.
+func NewLinkMenuActionItem(label string, url string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style: MenuActionItemStyleLink,
+		Label: label,
+		URL:   url,
+	}
+}
+
+var (
+	_ Component            = (*MenuActionItemComponent)(nil)
+	_ InteractiveComponent = (*MenuActionItemComponent)(nil)
+)
+
+// MenuActionItemComponent is an interactive item inside an [OverflowMenuGroup] which is shown when the [OverflowMenuComponent] is opened.
+// Clicking it sends an [Interaction] to your app, unless it is a link menu action item.
+//
+// See: https://discord.com/developers/docs/components/reference#menu-action-item
+type MenuActionItemComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// CustomID is a developer-defined identifier for the menu action item; 1-100 characters.
+	CustomID string `json:"custom_id,omitempty"`
+	// Label is the text that appears on the menu action item; 1-80 characters.
+	Label string `json:"label"`
+	// Style is the [MenuActionItemStyle] of the menu action item (defaults to [MenuActionItemStyleDefault]).
+	Style MenuActionItemStyle `json:"style,omitempty"`
+	// Description is the text that appears below the label; 1-100 characters.
+	Description string `json:"description,omitempty"`
+	// URL is the URL for link-style menu action items; max 512 characters.
+	URL string `json:"url,omitempty"`
+	// Emoji is the [ComponentEmoji] of the menu action item (`name`, `id`, and `animated`).
+	Emoji *ComponentEmoji `json:"emoji,omitempty"`
+	// Disabled is whether the menu action item is disabled (defaults to false).
+	Disabled bool `json:"disabled,omitempty"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c MenuActionItemComponent) MarshalJSON() ([]byte, error) {
+	type menuActionItemComponent MenuActionItemComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		menuActionItemComponent
+	}{
+		Type:                    c.Type(),
+		menuActionItemComponent: menuActionItemComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the [MenuActionItemComponent].
+func (MenuActionItemComponent) Type() ComponentType {
+	return ComponentTypeMenuActionItem
+}
+
+// GetID returns the id of the [MenuActionItemComponent].
+func (c MenuActionItemComponent) GetID() int {
+	return c.ID
+}
+
+// GetCustomID returns the custom id of the [MenuActionItemComponent].
+func (c MenuActionItemComponent) GetCustomID() string {
+	return c.CustomID
+}
+
+func (MenuActionItemComponent) component()            {}
+func (MenuActionItemComponent) interactiveComponent() {}
+
+// WithID returns a new [MenuActionItemComponent] with the provided id.
+func (c MenuActionItemComponent) WithID(id int) MenuActionItemComponent {
+	c.ID = id
+	return c
+}
+
+// WithStyle returns a new [MenuActionItemComponent] with the provided [MenuActionItemStyle].
+func (c MenuActionItemComponent) WithStyle(style MenuActionItemStyle) MenuActionItemComponent {
+	c.Style = style
+	return c
+}
+
+// WithLabel returns a new [MenuActionItemComponent] with the provided label.
+func (c MenuActionItemComponent) WithLabel(label string) MenuActionItemComponent {
+	c.Label = label
+	return c
+}
+
+// WithDescription returns a new [MenuActionItemComponent] with the provided description.
+func (c MenuActionItemComponent) WithDescription(description string) MenuActionItemComponent {
+	c.Description = description
+	return c
+}
+
+// WithEmoji returns a new [MenuActionItemComponent] with the provided [ComponentEmoji].
+func (c MenuActionItemComponent) WithEmoji(emoji ComponentEmoji) MenuActionItemComponent {
+	c.Emoji = &emoji
+	return c
+}
+
+// WithCustomID returns a new [MenuActionItemComponent] with the provided custom id.
+func (c MenuActionItemComponent) WithCustomID(customID string) MenuActionItemComponent {
+	c.CustomID = customID
+	return c
+}
+
+// WithURL returns a new [MenuActionItemComponent] with the provided URL.
+func (c MenuActionItemComponent) WithURL(url string) MenuActionItemComponent {
+	c.URL = url
+	return c
+}
+
+// WithDisabled returns a new [MenuActionItemComponent] but disabled/enabled.
+func (c MenuActionItemComponent) WithDisabled(disabled bool) MenuActionItemComponent {
+	c.Disabled = disabled
+	return c
+}
+
+// NewOverflowMenuGroup creates a new [OverflowMenuGroup] with the provided [MenuActionItemComponent] values.
+func NewOverflowMenuGroup(components ...MenuActionItemComponent) OverflowMenuGroup {
+	return OverflowMenuGroup{
+		Components: components,
+	}
+}
+
+// OverflowMenuGroup is a group of [MenuActionItemComponent] values shown inside an [OverflowMenuComponent].
+//
+// See: https://discord.com/developers/docs/components/reference#overflow-menu-overflow-menu-group-structure
+type OverflowMenuGroup struct {
+	// Label is an optional header text displayed above the group; 1-80 characters.
+	Label string `json:"label,omitempty"`
+	// Components are the 1 to 8 [MenuActionItemComponent] values of the group.
+	Components []MenuActionItemComponent `json:"components"`
+}
+
+// WithLabel returns a new [OverflowMenuGroup] with the provided label.
+func (c OverflowMenuGroup) WithLabel(label string) OverflowMenuGroup {
+	c.Label = label
+	return c
+}
+
+// WithComponents returns a new [OverflowMenuGroup] with the provided [MenuActionItemComponent] values.
+func (c OverflowMenuGroup) WithComponents(components ...MenuActionItemComponent) OverflowMenuGroup {
+	c.Components = components
+	return c
+}
+
+// UpdateComponent returns a new [OverflowMenuGroup] with the [MenuActionItemComponent] which has the id replaced with the provided component.
+func (c OverflowMenuGroup) UpdateComponent(id int, component MenuActionItemComponent) OverflowMenuGroup {
+	for i, cc := range c.Components {
+		if cc.GetID() == id {
+			c.Components[i] = component
+			return c
+		}
+	}
+	return c
+}
+
+// AddComponents returns a new [OverflowMenuGroup] with the provided [MenuActionItemComponent] values added.
+func (c OverflowMenuGroup) AddComponents(components ...MenuActionItemComponent) OverflowMenuGroup {
+	c.Components = append(c.Components, components...)
+	return c
+}
+
+// RemoveComponent returns a new [OverflowMenuGroup] with the [MenuActionItemComponent] which has the provided id removed.
+func (c OverflowMenuGroup) RemoveComponent(id int) OverflowMenuGroup {
+	for i, cc := range c.Components {
+		if cc.GetID() == id {
+			c.Components = append(c.Components[:i], c.Components[i+1:]...)
+			return c
+		}
+	}
+	return c
+}
+
+// NewOverflowMenu creates a new [OverflowMenuComponent] with the provided [OverflowMenuGroup] values.
+func NewOverflowMenu(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	return OverflowMenuComponent{
+		Groups: groups,
+	}
+}
+
+var (
+	_ Component                 = (*OverflowMenuComponent)(nil)
+	_ ActionRowSubComponent     = (*OverflowMenuComponent)(nil)
+	_ SectionAccessoryComponent = (*OverflowMenuComponent)(nil)
+	_ ComponentIter             = (*OverflowMenuComponent)(nil)
+)
+
+// OverflowMenuComponent is a component which shows a menu of grouped [MenuActionItemComponent] values when clicked.
+// It can only be used in an [ActionRowComponent] or as a [SectionComponent.Accessory] and requires [MessageFlagIsComponentsV2].
+// In an [ActionRowComponent] it can be combined with [ButtonComponent] and other [OverflowMenuComponent] values, but not with select menus.
+//
+// See: https://discord.com/developers/docs/components/reference#overflow-menu
+type OverflowMenuComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// Groups are the 1 to 8 [OverflowMenuGroup] values shown in the overflow menu; max 8 [MenuActionItemComponent] values across all groups.
+	Groups []OverflowMenuGroup `json:"groups"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c OverflowMenuComponent) MarshalJSON() ([]byte, error) {
+	type overflowMenuComponent OverflowMenuComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		overflowMenuComponent
+	}{
+		Type:                  c.Type(),
+		overflowMenuComponent: overflowMenuComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the [OverflowMenuComponent].
+func (OverflowMenuComponent) Type() ComponentType {
+	return ComponentTypeOverflowMenu
+}
+
+// GetID returns the id of the [OverflowMenuComponent].
+func (c OverflowMenuComponent) GetID() int {
+	return c.ID
+}
+
+func (OverflowMenuComponent) component()                 {}
+func (OverflowMenuComponent) actionRowSubComponent()     {}
+func (OverflowMenuComponent) sectionAccessoryComponent() {}
+
+// SubComponents returns an [iter.Seq] over the [MenuActionItemComponent] values of all groups of the [OverflowMenuComponent].
+func (c OverflowMenuComponent) SubComponents() iter.Seq[Component] {
+	return func(yield func(Component) bool) {
+		for _, group := range c.Groups {
+			for _, cc := range group.Components {
+				if !yield(cc) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// WithID returns a new [OverflowMenuComponent] with the provided id.
+func (c OverflowMenuComponent) WithID(id int) OverflowMenuComponent {
+	c.ID = id
+	return c
+}
+
+// WithGroups returns a new [OverflowMenuComponent] with the provided [OverflowMenuGroup] values.
+func (c OverflowMenuComponent) WithGroups(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	c.Groups = groups
+	return c
+}
+
+// AddGroups returns a new [OverflowMenuComponent] with the provided [OverflowMenuGroup] values added.
+func (c OverflowMenuComponent) AddGroups(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	c.Groups = append(c.Groups, groups...)
 	return c
 }
 
@@ -787,9 +1172,10 @@ func (c TextInputComponent) GetCustomID() string {
 	return c.CustomID
 }
 
-func (TextInputComponent) component()            {}
-func (TextInputComponent) interactiveComponent() {}
-func (TextInputComponent) labelSubComponent()    {}
+func (TextInputComponent) component()             {}
+func (TextInputComponent) interactiveComponent()  {}
+func (TextInputComponent) actionRowSubComponent() {}
+func (TextInputComponent) labelSubComponent()     {}
 
 // WithID returns a new [TextInputComponent] with the provided id.
 func (c TextInputComponent) WithID(id int) TextInputComponent {
@@ -936,9 +1322,10 @@ func NewSection(components ...SectionSubComponent) SectionComponent {
 }
 
 var (
-	_ Component             = (*SectionComponent)(nil)
-	_ LayoutComponent       = (*SectionComponent)(nil)
-	_ ContainerSubComponent = (*SectionComponent)(nil)
+	_ Component               = (*SectionComponent)(nil)
+	_ LayoutComponent         = (*SectionComponent)(nil)
+	_ ContainerSubComponent   = (*SectionComponent)(nil)
+	_ CollapsibleSubComponent = (*SectionComponent)(nil)
 )
 
 // SectionComponent is a top-level layout component that allows you to contextually associate content with an accessory component.
@@ -1008,11 +1395,12 @@ func (c SectionComponent) GetID() int {
 	return c.ID
 }
 
-func (SectionComponent) component()             {}
-func (SectionComponent) layoutComponent()       {}
-func (SectionComponent) containerSubComponent() {}
+func (SectionComponent) component()               {}
+func (SectionComponent) layoutComponent()         {}
+func (SectionComponent) containerSubComponent()   {}
+func (SectionComponent) collapsibleSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the [SectionComponent].
+// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the [SectionComponent] and their sub [Component] values.
 func (c SectionComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
@@ -1024,6 +1412,13 @@ func (c SectionComponent) SubComponents() iter.Seq[Component] {
 		if c.Accessory != nil {
 			if !yield(c.Accessory) {
 				return
+			}
+			if ic, ok := c.Accessory.(ComponentIter); ok {
+				for cc := range ic.SubComponents() {
+					if !yield(cc) {
+						return
+					}
+				}
 			}
 		}
 	}
@@ -1088,10 +1483,11 @@ func NewTextDisplay(content string) TextDisplayComponent {
 }
 
 var (
-	_ Component             = (*TextDisplayComponent)(nil)
-	_ ContainerSubComponent = (*TextDisplayComponent)(nil)
-	_ SectionSubComponent   = (*TextDisplayComponent)(nil)
-	_ LayoutComponent       = (*TextDisplayComponent)(nil)
+	_ Component               = (*TextDisplayComponent)(nil)
+	_ ContainerSubComponent   = (*TextDisplayComponent)(nil)
+	_ SectionSubComponent     = (*TextDisplayComponent)(nil)
+	_ LayoutComponent         = (*TextDisplayComponent)(nil)
+	_ CollapsibleSubComponent = (*TextDisplayComponent)(nil)
 )
 
 // TextDisplayComponent is a top-level content component that allows you to add markdown formatted text, including mentions (users, roles, etc) and emojis.
@@ -1126,10 +1522,11 @@ func (c TextDisplayComponent) GetID() int {
 	return c.ID
 }
 
-func (TextDisplayComponent) component()             {}
-func (TextDisplayComponent) sectionSubComponent()   {}
-func (TextDisplayComponent) containerSubComponent() {}
-func (TextDisplayComponent) layoutComponent()       {}
+func (TextDisplayComponent) component()               {}
+func (TextDisplayComponent) sectionSubComponent()     {}
+func (TextDisplayComponent) containerSubComponent()   {}
+func (TextDisplayComponent) layoutComponent()         {}
+func (TextDisplayComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [TextDisplayComponent] with the provided id as a [SectionSubComponent].
 func (c TextDisplayComponent) WithID(i int) SectionSubComponent {
@@ -1157,6 +1554,25 @@ var (
 	_ SectionAccessoryComponent = (*ThumbnailComponent)(nil)
 )
 
+// ThumbnailSize is the size of a [ThumbnailComponent].
+// Thumbnails are square. Responsive sizes switch to a smaller size when the message has less room to display.
+//
+// See: https://discord.com/developers/docs/components/reference#thumbnail-thumbnail-sizes
+type ThumbnailSize int
+
+const (
+	// ThumbnailSizeLargeResponsive is a large thumbnail that switches to a smaller size when the message has less room to display.
+	ThumbnailSizeLargeResponsive ThumbnailSize = iota
+	// ThumbnailSizeLarge is a large thumbnail.
+	ThumbnailSizeLarge
+	// ThumbnailSizeMediumResponsive is a medium thumbnail that switches to a smaller size when the message has less room to display.
+	ThumbnailSizeMediumResponsive
+	// ThumbnailSizeMedium is a medium thumbnail.
+	ThumbnailSizeMedium
+	// ThumbnailSizeSmall is a small thumbnail.
+	ThumbnailSizeSmall
+)
+
 // ThumbnailComponent is a content component that displays visual media in a small form-factor.
 // Thumbnails are currently only available in messages as an accessory in a [SectionComponent].
 //
@@ -1170,6 +1586,8 @@ type ThumbnailComponent struct {
 	Description string `json:"description,omitempty"`
 	// Spoiler is whether the thumbnail should be a spoiler (or blurred out). Defaults to false.
 	Spoiler bool `json:"spoiler,omitempty"`
+	// Size is the size of the thumbnail. Defaults to [ThumbnailSizeLargeResponsive].
+	Size ThumbnailSize `json:"size,omitempty"`
 }
 
 // MarshalJSON implements [json.Marshaler].
@@ -1221,6 +1639,12 @@ func (c ThumbnailComponent) WithSpoiler(spoiler bool) ThumbnailComponent {
 	return c
 }
 
+// WithSize returns a new [ThumbnailComponent] with the provided [ThumbnailSize].
+func (c ThumbnailComponent) WithSize(size ThumbnailSize) ThumbnailComponent {
+	c.Size = size
+	return c
+}
+
 // MediaGalleryItem is an item in a [MediaGalleryComponent].
 //
 // See: https://discord.com/developers/docs/components/reference#media-gallery-media-gallery-item-structure
@@ -1241,9 +1665,10 @@ func NewMediaGallery(items ...MediaGalleryItem) MediaGalleryComponent {
 }
 
 var (
-	_ Component             = (*MediaGalleryComponent)(nil)
-	_ LayoutComponent       = (*MediaGalleryComponent)(nil)
-	_ ContainerSubComponent = (*MediaGalleryComponent)(nil)
+	_ Component               = (*MediaGalleryComponent)(nil)
+	_ LayoutComponent         = (*MediaGalleryComponent)(nil)
+	_ ContainerSubComponent   = (*MediaGalleryComponent)(nil)
+	_ CollapsibleSubComponent = (*MediaGalleryComponent)(nil)
 )
 
 // MediaGalleryComponent is a top-level content component that allows you to display 1-10 media attachments in an organized gallery format.
@@ -1279,9 +1704,10 @@ func (c MediaGalleryComponent) GetID() int {
 	return c.ID
 }
 
-func (MediaGalleryComponent) component()             {}
-func (MediaGalleryComponent) layoutComponent()       {}
-func (MediaGalleryComponent) containerSubComponent() {}
+func (MediaGalleryComponent) component()               {}
+func (MediaGalleryComponent) layoutComponent()         {}
+func (MediaGalleryComponent) containerSubComponent()   {}
+func (MediaGalleryComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [MediaGalleryComponent] with the provided id.
 func (c MediaGalleryComponent) WithID(id int) MediaGalleryComponent {
@@ -1326,9 +1752,10 @@ func NewSeparator(spacing SeparatorSpacingSize) SeparatorComponent {
 }
 
 var (
-	_ Component             = (*SeparatorComponent)(nil)
-	_ LayoutComponent       = (*MediaGalleryComponent)(nil)
-	_ ContainerSubComponent = (*MediaGalleryComponent)(nil)
+	_ Component               = (*SeparatorComponent)(nil)
+	_ LayoutComponent         = (*MediaGalleryComponent)(nil)
+	_ ContainerSubComponent   = (*MediaGalleryComponent)(nil)
+	_ CollapsibleSubComponent = (*SeparatorComponent)(nil)
 )
 
 // SeparatorComponent is a top-level layout component that adds vertical padding and visual division between other components.
@@ -1365,9 +1792,10 @@ func (c SeparatorComponent) GetID() int {
 	return c.ID
 }
 
-func (SeparatorComponent) component()             {}
-func (SeparatorComponent) layoutComponent()       {}
-func (SeparatorComponent) containerSubComponent() {}
+func (SeparatorComponent) component()               {}
+func (SeparatorComponent) layoutComponent()         {}
+func (SeparatorComponent) containerSubComponent()   {}
+func (SeparatorComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [SeparatorComponent] with the provided id as a [LayoutComponent].
 func (c SeparatorComponent) WithID(i int) LayoutComponent {
@@ -1397,9 +1825,10 @@ func NewFileComponent(url string) FileComponent {
 }
 
 var (
-	_ Component             = (*FileComponent)(nil)
-	_ ContainerSubComponent = (*FileComponent)(nil)
-	_ LayoutComponent       = (*FileComponent)(nil)
+	_ Component               = (*FileComponent)(nil)
+	_ ContainerSubComponent   = (*FileComponent)(nil)
+	_ LayoutComponent         = (*FileComponent)(nil)
+	_ CollapsibleSubComponent = (*FileComponent)(nil)
 )
 
 // FileComponent is a top-level content component that allows you to display an uploaded file as an [Attachment] to the [Message] and reference it in the component.
@@ -1441,9 +1870,10 @@ func (c FileComponent) GetID() int {
 	return c.ID
 }
 
-func (FileComponent) component()             {}
-func (FileComponent) layoutComponent()       {}
-func (FileComponent) containerSubComponent() {}
+func (FileComponent) component()               {}
+func (FileComponent) layoutComponent()         {}
+func (FileComponent) containerSubComponent()   {}
+func (FileComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [FileComponent] with the provided id.
 func (c FileComponent) WithID(id int) FileComponent {
@@ -1611,6 +2041,168 @@ func (c ContainerComponent) RemoveComponent(id int) ContainerComponent {
 		}
 	}
 	return c
+}
+
+// NewCollapsible creates a new [CollapsibleComponent] with the provided [CollapsibleItem] values.
+func NewCollapsible(items ...CollapsibleItem) CollapsibleComponent {
+	return CollapsibleComponent{
+		Items: items,
+	}
+}
+
+var (
+	_ Component             = (*CollapsibleComponent)(nil)
+	_ LayoutComponent       = (*CollapsibleComponent)(nil)
+	_ ContainerSubComponent = (*CollapsibleComponent)(nil)
+	_ ComponentIter         = (*CollapsibleComponent)(nil)
+)
+
+// CollapsibleComponent is a top-level layout component that lets users expand or collapse groups of components in a message.
+// It can contain one to ten [CollapsibleItem] values and can be placed at the top level or inside a [ContainerComponent].
+//
+// See: https://discord.com/developers/docs/components/reference#collapsible
+type CollapsibleComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// Items are one to ten [CollapsibleItem] values.
+	Items []CollapsibleItem `json:"items"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c CollapsibleComponent) MarshalJSON() ([]byte, error) {
+	type collapsibleComponent CollapsibleComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		collapsibleComponent
+	}{
+		Type:                 c.Type(),
+		collapsibleComponent: collapsibleComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the CollapsibleComponent.
+func (CollapsibleComponent) Type() ComponentType {
+	return ComponentTypeCollapsible
+}
+
+// GetID returns the id of the CollapsibleComponent.
+func (c CollapsibleComponent) GetID() int {
+	return c.ID
+}
+
+func (CollapsibleComponent) component()             {}
+func (CollapsibleComponent) layoutComponent()       {}
+func (CollapsibleComponent) containerSubComponent() {}
+
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the CollapsibleComponent,
+// including the sub components of nested components implementing [ComponentIter].
+func (c CollapsibleComponent) SubComponents() iter.Seq[Component] {
+	return func(yield func(Component) bool) {
+		for _, item := range c.Items {
+			for _, cc := range item.Components {
+				if !yield(cc) {
+					return
+				}
+				if ic, ok := cc.(ComponentIter); ok {
+					for cc := range ic.SubComponents() {
+						if !yield(cc) {
+							return
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// WithID returns a new CollapsibleComponent with the provided id.
+func (c CollapsibleComponent) WithID(id int) CollapsibleComponent {
+	c.ID = id
+	return c
+}
+
+// WithItems returns a new CollapsibleComponent with the provided [CollapsibleItem] values.
+func (c CollapsibleComponent) WithItems(items ...CollapsibleItem) CollapsibleComponent {
+	c.Items = items
+	return c
+}
+
+// NewCollapsibleItem creates a new [CollapsibleItem] with the provided label and [CollapsibleSubComponent] values.
+func NewCollapsibleItem(label string, components ...CollapsibleSubComponent) CollapsibleItem {
+	return CollapsibleItem{
+		Label:      label,
+		Components: components,
+	}
+}
+
+// CollapsibleItem is an item in a [CollapsibleComponent].
+//
+// See: https://discord.com/developers/docs/components/reference#collapsible-collapsible-item-structure
+type CollapsibleItem struct {
+	// Label is the user-facing label of the item; 1-100 characters.
+	Label string `json:"label"`
+	// Description is an optional description of the item; 1-100 characters.
+	Description string `json:"description,omitempty"`
+	// Components are the child [CollapsibleSubComponent] values shown when the item is expanded.
+	Components []CollapsibleSubComponent `json:"components"`
+	// Expanded is whether the item is expanded by default. Defaults to false.
+	Expanded bool `json:"expanded,omitempty"`
+}
+
+// UnmarshalJSON implements [json.Unmarshaler].
+func (i *CollapsibleItem) UnmarshalJSON(data []byte) error {
+	var item struct {
+		Label       string               `json:"label"`
+		Description string               `json:"description,omitempty"`
+		Components  []UnmarshalComponent `json:"components"`
+		Expanded    bool                 `json:"expanded,omitempty"`
+	}
+	if err := json.Unmarshal(data, &item); err != nil {
+		return err
+	}
+
+	i.Label = item.Label
+	i.Description = item.Description
+	i.Expanded = item.Expanded
+
+	components := make([]CollapsibleSubComponent, 0, len(item.Components))
+	for _, component := range item.Components {
+		if sub, ok := component.Component.(CollapsibleSubComponent); ok {
+			components = append(components, sub)
+		}
+	}
+	i.Components = components
+	return nil
+}
+
+// WithLabel returns a new CollapsibleItem with the provided label.
+func (i CollapsibleItem) WithLabel(label string) CollapsibleItem {
+	i.Label = label
+	return i
+}
+
+// WithDescription returns a new CollapsibleItem with the provided description.
+func (i CollapsibleItem) WithDescription(description string) CollapsibleItem {
+	i.Description = description
+	return i
+}
+
+// WithComponents returns a new CollapsibleItem with the provided [CollapsibleSubComponent] values.
+func (i CollapsibleItem) WithComponents(components ...CollapsibleSubComponent) CollapsibleItem {
+	i.Components = components
+	return i
+}
+
+// AddComponents returns a new CollapsibleItem with the provided [CollapsibleSubComponent] values added.
+func (i CollapsibleItem) AddComponents(components ...CollapsibleSubComponent) CollapsibleItem {
+	i.Components = append(i.Components, components...)
+	return i
+}
+
+// WithExpanded returns a new CollapsibleItem with the provided expanded state.
+func (i CollapsibleItem) WithExpanded(expanded bool) CollapsibleItem {
+	i.Expanded = expanded
+	return i
 }
 
 // NewLabel creates a new [LabelComponent] with the provided label and subcomponent.
@@ -1823,6 +2415,14 @@ func (f FileUploadComponent) WithFileTypes(fileTypes ...FileType) FileUploadComp
 	return f
 }
 
+// NewRadioGroup creates a new [RadioGroupComponent] with the provided customID and [RadioGroupOption] values.
+func NewRadioGroup(customID string, options ...RadioGroupOption) RadioGroupComponent {
+	return RadioGroupComponent{
+		CustomID: customID,
+		Options:  options,
+	}
+}
+
 var (
 	_ Component            = (*RadioGroupComponent)(nil)
 	_ InteractiveComponent = (*RadioGroupComponent)(nil)
@@ -1946,6 +2546,14 @@ func (o RadioGroupOption) WithDescription(description string) RadioGroupOption {
 func (o RadioGroupOption) WithDefault(def bool) RadioGroupOption {
 	o.Default = def
 	return o
+}
+
+// NewCheckboxGroup creates a new [CheckboxGroupComponent] with the provided customID and [CheckboxGroupOption] values.
+func NewCheckboxGroup(customID string, options ...CheckboxGroupOption) CheckboxGroupComponent {
+	return CheckboxGroupComponent{
+		CustomID: customID,
+		Options:  options,
+	}
 }
 
 var (
@@ -2167,6 +2775,95 @@ func NewCheckbox(customID string) CheckboxComponent {
 	}
 }
 
+var (
+	_ Component            = (*ColorPickerComponent)(nil)
+	_ InteractiveComponent = (*ColorPickerComponent)(nil)
+	_ LabelSubComponent    = (*ColorPickerComponent)(nil)
+)
+
+// NewColorPicker creates a new [ColorPickerComponent] with the provided customID.
+func NewColorPicker(customID string) ColorPickerComponent {
+	return ColorPickerComponent{
+		CustomID: customID,
+	}
+}
+
+// ColorPickerComponent is an interactive component that lets users select a color.
+// Color Pickers are available in modals and must be placed inside a [LabelComponent].
+// Colors are represented as an RGB integer from 0x000000 to 0xFFFFFF; transparency isn't supported.
+//
+// See: https://discord.com/developers/docs/components/reference#color-picker
+type ColorPickerComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// CustomID is a developer-defined identifier for the input; 1-100 characters.
+	CustomID string `json:"custom_id"`
+	// Required is whether a color is required to submit the modal (defaults to true).
+	Required bool `json:"required"`
+	// Default is the color that is pre-selected when the modal opens, from 0x000000 to 0xFFFFFF.
+	Default *int `json:"default,omitempty"`
+	// Value is the selected color as an RGB integer, or nil if Required is false and no color was selected.
+	// Only set when the [ColorPickerComponent] is received from an [InteractionTypeModalSubmit].
+	//
+	// See: https://discord.com/developers/docs/components/reference#color-picker-color-picker-interaction-response-structure
+	Value *int `json:"value,omitempty"`
+}
+
+func (c ColorPickerComponent) component()            {}
+func (c ColorPickerComponent) interactiveComponent() {}
+func (c ColorPickerComponent) labelSubComponent()    {}
+
+// MarshalJSON implements [json.Marshaler].
+func (c ColorPickerComponent) MarshalJSON() ([]byte, error) {
+	type colorPickerComponent ColorPickerComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		colorPickerComponent
+	}{
+		Type:                 c.Type(),
+		colorPickerComponent: colorPickerComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the [ColorPickerComponent].
+func (ColorPickerComponent) Type() ComponentType {
+	return ComponentTypeColorPicker
+}
+
+// GetID returns the id of the [ColorPickerComponent].
+func (c ColorPickerComponent) GetID() int {
+	return c.ID
+}
+
+// GetCustomID returns the custom id of the [ColorPickerComponent].
+func (c ColorPickerComponent) GetCustomID() string {
+	return c.CustomID
+}
+
+// WithID returns a new [ColorPickerComponent] with the provided id.
+func (c ColorPickerComponent) WithID(id int) ColorPickerComponent {
+	c.ID = id
+	return c
+}
+
+// WithCustomID returns a new [ColorPickerComponent] with the provided customID.
+func (c ColorPickerComponent) WithCustomID(customID string) ColorPickerComponent {
+	c.CustomID = customID
+	return c
+}
+
+// WithRequired returns a new [ColorPickerComponent] with the provided required.
+func (c ColorPickerComponent) WithRequired(required bool) ColorPickerComponent {
+	c.Required = required
+	return c
+}
+
+// WithDefault returns a new [ColorPickerComponent] with the provided default color as an RGB integer from 0x000000 to 0xFFFFFF.
+func (c ColorPickerComponent) WithDefault(defaultColor int) ColorPickerComponent {
+	c.Default = &defaultColor
+	return c
+}
+
 // NewUnknownComponent creates a new [UnknownComponent] with the provided type and data.
 // This is useful for handling unknown components, but should be avoided if possible.
 func NewUnknownComponent(componentType ComponentType, data json.RawMessage) UnknownComponent {
@@ -2184,6 +2881,7 @@ var (
 	_ SectionSubComponent       = (*UnknownComponent)(nil)
 	_ SectionAccessoryComponent = (*UnknownComponent)(nil)
 	_ ContainerSubComponent     = (*UnknownComponent)(nil)
+	_ CollapsibleSubComponent   = (*UnknownComponent)(nil)
 	_ LabelSubComponent         = (*UnknownComponent)(nil)
 )
 
@@ -2254,9 +2952,11 @@ func (c UnknownComponent) GetCustomID() string {
 
 func (UnknownComponent) component()                 {}
 func (UnknownComponent) interactiveComponent()      {}
+func (UnknownComponent) actionRowSubComponent()     {}
 func (UnknownComponent) layoutComponent()           {}
 func (UnknownComponent) selectMenuComponent()       {}
 func (UnknownComponent) containerSubComponent()     {}
+func (UnknownComponent) collapsibleSubComponent()   {}
 func (UnknownComponent) sectionSubComponent()       {}
 func (UnknownComponent) sectionAccessoryComponent() {}
 func (UnknownComponent) labelSubComponent()         {}

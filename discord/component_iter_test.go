@@ -33,6 +33,33 @@ func TestComponentIter(t *testing.T) {
 			NewStringSelectMenuOption("option2", "option2"),
 		).WithID(17),
 		).WithID(16),
+		NewCollapsible(
+			NewCollapsibleItem("item1",
+				TextDisplayComponent{ID: 19, Content: "text4"},
+				NewActionRow(
+					NewPrimaryButton("button3", "button3").WithID(21),
+				).WithID(20),
+			),
+			NewCollapsibleItem("item2",
+				TextDisplayComponent{ID: 22, Content: "text5"},
+			),
+		).WithID(18),
+		NewContainer(
+			NewCollapsible(
+				NewCollapsibleItem("item3",
+					TextDisplayComponent{ID: 25, Content: "text6"},
+				),
+			).WithID(24),
+		).WithID(23),
+		NewLabel("label2", NewColorPicker("color1").WithID(27)).WithID(26),
+		NewActionRow(
+			NewOverflowMenu(
+				NewOverflowMenuGroup(
+					NewDefaultMenuActionItem("item1", "/item1").WithID(30),
+					NewDangerMenuActionItem("item2", "/item2").WithID(31),
+				),
+			).WithID(29),
+		).WithID(28),
 	}
 
 	var i int
@@ -42,7 +69,7 @@ func TestComponentIter(t *testing.T) {
 			t.Errorf("expected component with ID %d, got %d", i, c.GetID())
 		}
 	}
-	if i != 17 {
-		t.Errorf("expected 17 components, got %d", i)
+	if i != 31 {
+		t.Errorf("expected 31 components, got %d", i)
 	}
 }
