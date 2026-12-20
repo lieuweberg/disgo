@@ -21,14 +21,16 @@ func gatewayHandlerMessageCreate(client *bot.Client, sequenceNumber int, shardID
 
 	client.Caches.AddMessage(event.Message)
 
-	if channel, ok := client.Caches.GuildMessageChannel(event.ChannelID); ok {
-		client.Caches.AddChannel(discord.ApplyLastMessageIDToChannel(channel, event.ID))
-	}
-
-	if channel, ok := client.Caches.GuildThread(event.ChannelID); ok {
-		channel.TotalMessageSent++
-		channel.MessageCount++
-		client.Caches.AddChannel(channel)
+	if event.GuildID != nil {
+		if channel, ok := client.Caches.GuildMessageChannel(*event.GuildID, event.ChannelID); ok {
+			client.Caches.AddChannel(discord.ApplyLastMessageIDToChannel(channel, event.ID))
+		}
+		
+		if channel, ok := client.Caches.GuildThread(*event.GuildID, event.ChannelID); ok {
+			channel.TotalMessageSent++
+			channel.MessageCount++
+			client.Caches.AddChannel(channel)
+		}
 	}
 
 	genericEvent := events.NewGenericEvent(client, sequenceNumber, shardID)
@@ -119,11 +121,13 @@ func handleMessageDelete(client *bot.Client, sequenceNumber int, shardID int, me
 
 	message, _ := client.Caches.RemoveMessage(channelID, messageID)
 
-	if channel, ok := client.Caches.GuildThread(channelID); ok {
-		if channel.MessageCount > 0 {
-			channel.MessageCount--
+	if guildID != nil {
+		if channel, ok := client.Caches.GuildThread(*guildID, channelID); ok {
+			if channel.MessageCount > 0 {
+				channel.MessageCount--
+			}
+			client.Caches.AddChannel(channel)
 		}
-		client.Caches.AddChannel(channel)
 	}
 
 	client.EventManager.DispatchEvent(&events.MessageDelete{

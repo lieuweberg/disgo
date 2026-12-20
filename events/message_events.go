@@ -23,7 +23,10 @@ type GenericMessage struct {
 // Channel returns the [discord.GuildMessageChannel] where the [GenericMessage] happened.
 // This will only check cached channels!
 func (e *GenericMessage) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	if e.GuildID == nil {
+		return discord.GuildTextChannel{}, false
+	}
+	return e.Client().Caches.GuildMessageChannel(*e.GuildID, e.ChannelID)
 }
 
 // Guild returns the [discord.Guild] where the [GenericMessage] happened or false if it happened in DMs.

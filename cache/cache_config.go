@@ -83,7 +83,7 @@ func (c *config) apply(opts []ConfigOpt) {
 		c.GuildCache = NewGuildCache(NewCache(c.CacheFlags, FlagGuilds, c.GuildCachePolicy), NewSet[snowflake.ID](), NewSet[snowflake.ID]())
 	}
 	if c.ChannelCache == nil {
-		c.ChannelCache = NewChannelCache(NewCache(c.CacheFlags, FlagChannels, c.ChannelCachePolicy))
+		c.ChannelCache = NewChannelCache(NewGroupedCache(c.CacheFlags, FlagChannels, c.ChannelCachePolicy))
 	}
 	if c.StageInstanceCache == nil {
 		c.StageInstanceCache = NewStageInstanceCache(NewGroupedCache(c.CacheFlags, FlagStageInstances, c.StageInstanceCachePolicy))

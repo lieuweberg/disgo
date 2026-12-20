@@ -31,7 +31,7 @@ func (e *GenericGuildMessagePollVote) Guild() (discord.CacheGuild, bool) {
 // Channel returns the [discord.GuildMessageChannel] where the [GenericGuildMessagePollVote] happened.
 // This will only check cached channels!
 func (e *GenericGuildMessagePollVote) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	return e.Client().Caches.GuildMessageChannel(e.GuildID, e.ChannelID)
 }
 
 // GuildMessagePollVoteAdd indicates that a [discord.User] voted on a [discord.Poll] in a [discord.Guild]

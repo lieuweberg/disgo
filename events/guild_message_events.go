@@ -29,7 +29,7 @@ func (e *GenericGuildMessage) Guild() (discord.CacheGuild, bool) {
 // Channel returns the [discord.GuildMessageChannel] where the [GenericGuildMessage] happened.
 // This will only check cached channels!
 func (e *GenericGuildMessage) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	return e.Client().Caches.GuildMessageChannel(e.GuildID, e.ChannelID)
 }
 
 // GuildMessageCreate is called upon receiving a [discord.Message] in a [discord.GuildMessageChannel]

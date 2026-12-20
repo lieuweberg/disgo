@@ -27,5 +27,5 @@ func (e *WebhooksUpdate) Guild() (discord.CacheGuild, bool) {
 // Channel returns the [discord.GuildMessageChannel] the webhook was updated in.
 // This will only return cached channels!
 func (e *WebhooksUpdate) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	return e.Client().Caches.GuildMessageChannel(e.GuildId, e.ChannelID)
 }

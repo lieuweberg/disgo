@@ -24,7 +24,7 @@ func gatewayHandlerThreadCreate(client *bot.Client, sequenceNumber int, shardID 
 }
 
 func gatewayHandlerThreadUpdate(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventThreadUpdate) {
-	oldGuildThread, _ := client.Caches.GuildThread(event.ID())
+	oldGuildThread, _ := client.Caches.GuildThread(event.GuildID(), event.ID())
 	client.Caches.AddChannel(event.GuildThread)
 
 	client.EventManager.DispatchEvent(&events.ThreadUpdate{
@@ -41,7 +41,7 @@ func gatewayHandlerThreadUpdate(client *bot.Client, sequenceNumber int, shardID 
 
 func gatewayHandlerThreadDelete(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventThreadDelete) {
 	var thread discord.GuildThread
-	if channel, ok := client.Caches.RemoveChannel(event.ID); ok {
+	if channel, ok := client.Caches.RemoveChannel(event.GuildID, event.ID); ok {
 		thread, _ = channel.(discord.GuildThread)
 	}
 	client.Caches.RemoveThreadMembersByThreadID(event.ID)
@@ -78,7 +78,7 @@ func gatewayHandlerThreadMemberUpdate(_ *bot.Client, _ int, _ int, _ gateway.Eve
 func gatewayHandlerThreadMembersUpdate(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventThreadMembersUpdate) {
 	genericEvent := events.NewGenericEvent(client, sequenceNumber, shardID)
 
-	if thread, ok := client.Caches.GuildThread(event.ID); ok {
+	if thread, ok := client.Caches.GuildThread(event.GuildID, event.ID); ok {
 		thread.MemberCount = event.MemberCount
 		client.Caches.AddChannel(thread)
 	}

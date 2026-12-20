@@ -166,76 +166,66 @@ func (c *guildCacheImpl) RemoveGuild(guildID snowflake.ID) (discord.CacheGuild, 
 
 // ChannelCache caches guild channels ([discord.GuildChannel]), including threads ([discord.GuildThread]).
 type ChannelCache interface {
-	// ChannelCache returns the underlying [discord.GuildChannel] [Cache].
-	ChannelCache() Cache[discord.GuildChannel]
+	// ChannelCache returns the underlying [discord.GuildChannel] [GroupedCache].
+	ChannelCache() GroupedCache[discord.GuildChannel]
 
 	// Channel returns the cached [discord.GuildChannel] with the given channelID and a bool whether it was found.
-	Channel(channelID snowflake.ID) (discord.GuildChannel, bool)
+	Channel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildChannel, bool)
 	// Channels returns an [iter.Seq] of all cached channels.
-	Channels() iter.Seq[discord.GuildChannel]
-	// ChannelsForGuild returns an [iter.Seq] of all cached channels of the given guildID.
-	ChannelsForGuild(guildID snowflake.ID) iter.Seq[discord.GuildChannel]
-	// ChannelsLen returns the number of cached channels.
-	ChannelsLen() int
+	Channels(guildID snowflake.ID) iter.Seq[discord.GuildChannel]
+	// ChannelsAllLen returns the total number fo cached channels across all guilds.
+	ChannelsAllLen() int
+	// ChannelsLen returns the number of cached channels for the given guildID.
+	ChannelsLen(guildID snowflake.ID) int
 	// AddChannel adds the given channel to the cache, if allowed by the configured [Flags] and [Policy].
 	AddChannel(channel discord.GuildChannel)
 	// RemoveChannel removes the channel with the given channelID from the cache and returns it and a bool whether it was removed.
-	RemoveChannel(channelID snowflake.ID) (discord.GuildChannel, bool)
+	RemoveChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildChannel, bool)
 	// RemoveChannelsByGuildID removes all cached channels of the given guildID.
 	RemoveChannelsByGuildID(guildID snowflake.ID)
 }
 
 // NewChannelCache returns a new default [ChannelCache] backed by the given [Cache].
-func NewChannelCache(cache Cache[discord.GuildChannel]) ChannelCache {
+func NewChannelCache(cache GroupedCache[discord.GuildChannel]) ChannelCache {
 	return &channelCacheImpl{
 		cache: cache,
 	}
 }
 
 type channelCacheImpl struct {
-	cache Cache[discord.GuildChannel]
+	cache GroupedCache[discord.GuildChannel]
 }
 
-func (c *channelCacheImpl) ChannelCache() Cache[discord.GuildChannel] {
+func (c *channelCacheImpl) ChannelCache() GroupedCache[discord.GuildChannel] {
 	return c.cache
 }
 
-func (c *channelCacheImpl) Channel(channelID snowflake.ID) (discord.GuildChannel, bool) {
-	return c.cache.Get(channelID)
+func (c *channelCacheImpl) Channel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildChannel, bool) {
+	return c.cache.Get(guildID, channelID)
 }
 
-func (c *channelCacheImpl) Channels() iter.Seq[discord.GuildChannel] {
-	return c.cache.All()
+func (c *channelCacheImpl) Channels(guildID snowflake.ID) iter.Seq[discord.GuildChannel] {
+	return c.cache.GroupAll(guildID)
 }
 
-func (c *channelCacheImpl) ChannelsForGuild(guildID snowflake.ID) iter.Seq[discord.GuildChannel] {
-	return func(yield func(discord.GuildChannel) bool) {
-		for channel := range c.Channels() {
-			if channel.GuildID() == guildID {
-				if !yield(channel) {
-					return
-				}
-			}
-		}
-	}
-}
-
-func (c *channelCacheImpl) ChannelsLen() int {
+func (c *channelCacheImpl) ChannelsAllLen() int {
 	return c.cache.Len()
 }
 
-func (c *channelCacheImpl) AddChannel(channel discord.GuildChannel) {
-	c.cache.Put(channel.ID(), channel)
+func (c *channelCacheImpl) ChannelsLen(guildID snowflake.ID) int {
+	return c.cache.GroupLen(guildID)
 }
 
-func (c *channelCacheImpl) RemoveChannel(channelID snowflake.ID) (discord.GuildChannel, bool) {
-	return c.cache.Remove(channelID)
+func (c *channelCacheImpl) AddChannel(channel discord.GuildChannel) {
+	c.cache.Put(channel.GuildID(), channel.ID(), channel)
+}
+
+func (c *channelCacheImpl) RemoveChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildChannel, bool) {
+	return c.cache.Remove(guildID, channelID)
 }
 
 func (c *channelCacheImpl) RemoveChannelsByGuildID(guildID snowflake.ID) {
-	c.cache.RemoveIf(func(channel discord.GuildChannel) bool {
-		return channel.GuildID() == guildID
-	})
+	c.cache.GroupRemove(guildID)
 }
 
 // StageInstanceCache caches stage instances ([discord.StageInstance]), grouped by guild ID.
@@ -995,46 +985,46 @@ type Caches interface {
 	SelfMember(guildID snowflake.ID) (discord.Member, bool)
 
 	// GuildThreadsInChannel returns all cached threads ([discord.GuildThread]) whose parent is the given channelID.
-	GuildThreadsInChannel(channelID snowflake.ID) []discord.GuildThread
+	GuildThreadsInChannel(guildID snowflake.ID, channelID snowflake.ID) []discord.GuildThread
 
 	// GuildMessageChannel returns a [discord.GuildMessageChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildMessageChannel(channelID snowflake.ID) (discord.GuildMessageChannel, bool)
+	GuildMessageChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildMessageChannel, bool)
 
 	// GuildThread returns a [discord.GuildThread] from the [ChannelCache] and a bool indicating if it exists.
-	GuildThread(channelID snowflake.ID) (discord.GuildThread, bool)
+	GuildThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool)
 
 	// GuildAudioChannel returns a [discord.GuildAudioChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildAudioChannel(channelID snowflake.ID) (discord.GuildAudioChannel, bool)
+	GuildAudioChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildAudioChannel, bool)
 
 	// GuildTextChannel returns a [discord.GuildTextChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildTextChannel(channelID snowflake.ID) (discord.GuildTextChannel, bool)
+	GuildTextChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildTextChannel, bool)
 
 	// GuildVoiceChannel returns a [discord.GuildVoiceChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildVoiceChannel(channelID snowflake.ID) (discord.GuildVoiceChannel, bool)
+	GuildVoiceChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildVoiceChannel, bool)
 
 	// GuildCategoryChannel returns a [discord.GuildCategoryChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildCategoryChannel(channelID snowflake.ID) (discord.GuildCategoryChannel, bool)
+	GuildCategoryChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildCategoryChannel, bool)
 
 	// GuildNewsChannel returns a [discord.GuildNewsChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildNewsChannel(channelID snowflake.ID) (discord.GuildNewsChannel, bool)
+	GuildNewsChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildNewsChannel, bool)
 
 	// GuildNewsThread returns a [discord.GuildThread] from the [ChannelCache] and a bool indicating if it exists.
-	GuildNewsThread(channelID snowflake.ID) (discord.GuildThread, bool)
+	GuildNewsThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool)
 
 	// GuildPublicThread returns a [discord.GuildThread] from the [ChannelCache] and a bool indicating if it exists.
-	GuildPublicThread(channelID snowflake.ID) (discord.GuildThread, bool)
+	GuildPublicThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool)
 
 	// GuildPrivateThread returns a [discord.GuildThread] from the [ChannelCache] and a bool indicating if it exists.
-	GuildPrivateThread(channelID snowflake.ID) (discord.GuildThread, bool)
+	GuildPrivateThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool)
 
 	// GuildStageVoiceChannel returns a [discord.GuildStageVoiceChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildStageVoiceChannel(channelID snowflake.ID) (discord.GuildStageVoiceChannel, bool)
+	GuildStageVoiceChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildStageVoiceChannel, bool)
 
 	// GuildForumChannel returns a [discord.GuildForumChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildForumChannel(channelID snowflake.ID) (discord.GuildForumChannel, bool)
+	GuildForumChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildForumChannel, bool)
 
 	// GuildMediaChannel returns a [discord.GuildMediaChannel] from the [ChannelCache] and a bool indicating if it exists.
-	GuildMediaChannel(channelID snowflake.ID) (discord.GuildMediaChannel, bool)
+	GuildMediaChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildMediaChannel, bool)
 }
 
 // New returns a new default [Caches] instance with the given [ConfigOpt] values applied.
@@ -1199,9 +1189,9 @@ func (c *cachesImpl) SelfMember(guildID snowflake.ID) (discord.Member, bool) {
 	return c.Member(guildID, selfUser.ID)
 }
 
-func (c *cachesImpl) GuildThreadsInChannel(channelID snowflake.ID) []discord.GuildThread {
+func (c *cachesImpl) GuildThreadsInChannel(guildID snowflake.ID, channelID snowflake.ID) []discord.GuildThread {
 	var threads []discord.GuildThread
-	for channel := range c.Channels() {
+	for channel := range c.Channels(guildID) {
 		if thread, ok := channel.(discord.GuildThread); ok && *thread.ParentID() == channelID {
 			threads = append(threads, thread)
 		}
@@ -1209,8 +1199,8 @@ func (c *cachesImpl) GuildThreadsInChannel(channelID snowflake.ID) []discord.Gui
 	return threads
 }
 
-func (c *cachesImpl) MessageChannel(channelID snowflake.ID) (discord.MessageChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) MessageChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.MessageChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.MessageChannel); ok {
 			return cCh, true
 		}
@@ -1218,8 +1208,8 @@ func (c *cachesImpl) MessageChannel(channelID snowflake.ID) (discord.MessageChan
 	return nil, false
 }
 
-func (c *cachesImpl) GuildMessageChannel(channelID snowflake.ID) (discord.GuildMessageChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildMessageChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildMessageChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if chM, ok := ch.(discord.GuildMessageChannel); ok {
 			return chM, true
 		}
@@ -1227,8 +1217,8 @@ func (c *cachesImpl) GuildMessageChannel(channelID snowflake.ID) (discord.GuildM
 	return nil, false
 }
 
-func (c *cachesImpl) GuildThread(channelID snowflake.ID) (discord.GuildThread, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildThread); ok {
 			return cCh, true
 		}
@@ -1236,8 +1226,8 @@ func (c *cachesImpl) GuildThread(channelID snowflake.ID) (discord.GuildThread, b
 	return discord.GuildThread{}, false
 }
 
-func (c *cachesImpl) GuildAudioChannel(channelID snowflake.ID) (discord.GuildAudioChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildAudioChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildAudioChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildAudioChannel); ok {
 			return cCh, true
 		}
@@ -1245,8 +1235,8 @@ func (c *cachesImpl) GuildAudioChannel(channelID snowflake.ID) (discord.GuildAud
 	return nil, false
 }
 
-func (c *cachesImpl) GuildTextChannel(channelID snowflake.ID) (discord.GuildTextChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildTextChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildTextChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildTextChannel); ok {
 			return cCh, true
 		}
@@ -1254,8 +1244,8 @@ func (c *cachesImpl) GuildTextChannel(channelID snowflake.ID) (discord.GuildText
 	return discord.GuildTextChannel{}, false
 }
 
-func (c *cachesImpl) GuildVoiceChannel(channelID snowflake.ID) (discord.GuildVoiceChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildVoiceChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildVoiceChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildVoiceChannel); ok {
 			return cCh, true
 		}
@@ -1263,8 +1253,8 @@ func (c *cachesImpl) GuildVoiceChannel(channelID snowflake.ID) (discord.GuildVoi
 	return discord.GuildVoiceChannel{}, false
 }
 
-func (c *cachesImpl) GuildCategoryChannel(channelID snowflake.ID) (discord.GuildCategoryChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildCategoryChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildCategoryChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildCategoryChannel); ok {
 			return cCh, true
 		}
@@ -1272,8 +1262,8 @@ func (c *cachesImpl) GuildCategoryChannel(channelID snowflake.ID) (discord.Guild
 	return discord.GuildCategoryChannel{}, false
 }
 
-func (c *cachesImpl) GuildNewsChannel(channelID snowflake.ID) (discord.GuildNewsChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildNewsChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildNewsChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildNewsChannel); ok {
 			return cCh, true
 		}
@@ -1281,29 +1271,29 @@ func (c *cachesImpl) GuildNewsChannel(channelID snowflake.ID) (discord.GuildNews
 	return discord.GuildNewsChannel{}, false
 }
 
-func (c *cachesImpl) GuildNewsThread(channelID snowflake.ID) (discord.GuildThread, bool) {
-	if ch, ok := c.GuildThread(channelID); ok && ch.Type() == discord.ChannelTypeGuildNewsThread {
+func (c *cachesImpl) GuildNewsThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool) {
+	if ch, ok := c.GuildThread(guildID, channelID); ok && ch.Type() == discord.ChannelTypeGuildNewsThread {
 		return ch, true
 	}
 	return discord.GuildThread{}, false
 }
 
-func (c *cachesImpl) GuildPublicThread(channelID snowflake.ID) (discord.GuildThread, bool) {
-	if ch, ok := c.GuildThread(channelID); ok && ch.Type() == discord.ChannelTypeGuildPublicThread {
+func (c *cachesImpl) GuildPublicThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool) {
+	if ch, ok := c.GuildThread(guildID, channelID); ok && ch.Type() == discord.ChannelTypeGuildPublicThread {
 		return ch, true
 	}
 	return discord.GuildThread{}, false
 }
 
-func (c *cachesImpl) GuildPrivateThread(channelID snowflake.ID) (discord.GuildThread, bool) {
-	if ch, ok := c.GuildThread(channelID); ok && ch.Type() == discord.ChannelTypeGuildPrivateThread {
+func (c *cachesImpl) GuildPrivateThread(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildThread, bool) {
+	if ch, ok := c.GuildThread(guildID, channelID); ok && ch.Type() == discord.ChannelTypeGuildPrivateThread {
 		return ch, true
 	}
 	return discord.GuildThread{}, false
 }
 
-func (c *cachesImpl) GuildStageVoiceChannel(channelID snowflake.ID) (discord.GuildStageVoiceChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildStageVoiceChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildStageVoiceChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildStageVoiceChannel); ok {
 			return cCh, true
 		}
@@ -1311,8 +1301,8 @@ func (c *cachesImpl) GuildStageVoiceChannel(channelID snowflake.ID) (discord.Gui
 	return discord.GuildStageVoiceChannel{}, false
 }
 
-func (c *cachesImpl) GuildForumChannel(channelID snowflake.ID) (discord.GuildForumChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildForumChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildForumChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildForumChannel); ok {
 			return cCh, true
 		}
@@ -1320,8 +1310,8 @@ func (c *cachesImpl) GuildForumChannel(channelID snowflake.ID) (discord.GuildFor
 	return discord.GuildForumChannel{}, false
 }
 
-func (c *cachesImpl) GuildMediaChannel(channelID snowflake.ID) (discord.GuildMediaChannel, bool) {
-	if ch, ok := c.Channel(channelID); ok {
+func (c *cachesImpl) GuildMediaChannel(guildID snowflake.ID, channelID snowflake.ID) (discord.GuildMediaChannel, bool) {
+	if ch, ok := c.Channel(guildID, channelID); ok {
 		if cCh, ok := ch.(discord.GuildMediaChannel); ok {
 			return cCh, true
 		}

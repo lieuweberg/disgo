@@ -43,5 +43,8 @@ type UserTypingStart struct {
 // Channel returns the [discord.GuildMessageChannel] the [discord.User] started typing in.
 // This will only check cached channels!
 func (e *UserTypingStart) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	if e.GuildID == nil {
+		return discord.GuildTextChannel{}, false
+	}
+	return e.Client().Caches.GuildMessageChannel(*e.GuildID, e.ChannelID)
 }

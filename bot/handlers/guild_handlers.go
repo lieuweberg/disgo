@@ -142,7 +142,7 @@ func gatewayHandlerGuildDelete(client *bot.Client, sequenceNumber int, shardID i
 
 	guild, _ := client.Caches.RemoveGuild(event.ID)
 	// TODO: figure out a better way to remove thread members from cache via guild id without requiring cached GuildThreads
-	for channel := range client.Caches.Channels() {
+	for channel := range client.Caches.Channels(event.ID) {
 		if guildThread, ok := channel.(discord.GuildThread); ok && guildThread.GuildID() == event.ID {
 			client.Caches.RemoveThreadMembersByThreadID(guildThread.ID())
 		}

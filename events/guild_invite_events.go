@@ -20,7 +20,10 @@ type InviteCreate struct {
 // Channel returns the [discord.GuildChannel] the invite was created for.
 // This will only check cached channels!
 func (e *InviteCreate) Channel() (discord.GuildChannel, bool) {
-	return e.Client().Caches.Channel(e.ChannelID)
+	if e.GuildID == nil {
+		return discord.UnknownChannel{}, false
+	}
+	return e.Client().Caches.Channel(*e.GuildID, e.ChannelID)
 }
 
 // Guild returns the [discord.Guild] the invite was created in, if any.
@@ -50,7 +53,10 @@ type InviteDelete struct {
 // Channel returns the [discord.GuildChannel] the invite was deleted from.
 // This will only check cached channels!
 func (e *InviteDelete) Channel() (discord.GuildChannel, bool) {
-	return e.Client().Caches.Channel(e.ChannelID)
+	if e.GuildID == nil {
+		return discord.UnknownChannel{}, false
+	}
+	return e.Client().Caches.Channel(*e.GuildID, e.ChannelID)
 }
 
 // Guild returns the [discord.Guild] the invite was deleted from, if any.

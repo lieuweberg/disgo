@@ -72,5 +72,5 @@ type GuildMemberTypingStart struct {
 // Channel returns the [discord.GuildMessageChannel] the [GuildMemberTypingStart] happened in.
 // This will only check cached channels!
 func (e *GuildMemberTypingStart) Channel() (discord.GuildMessageChannel, bool) {
-	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+	return e.Client().Caches.GuildMessageChannel(e.GuildID, e.ChannelID)
 }

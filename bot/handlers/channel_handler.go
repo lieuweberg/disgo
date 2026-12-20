@@ -23,7 +23,7 @@ func gatewayHandlerChannelCreate(client *bot.Client, sequenceNumber int, shardID
 }
 
 func gatewayHandlerChannelUpdate(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventChannelUpdate) {
-	oldGuildChannel, _ := client.Caches.Channel(event.ID())
+	oldGuildChannel, _ := client.Caches.Channel(event.GuildID(), event.ID())
 	client.Caches.AddChannel(event.GuildChannel)
 
 	client.EventManager.DispatchEvent(&events.GuildChannelUpdate{
@@ -39,9 +39,9 @@ func gatewayHandlerChannelUpdate(client *bot.Client, sequenceNumber int, shardID
 	if event.Type() == discord.ChannelTypeGuildText || event.Type() == discord.ChannelTypeGuildNews {
 		if member, ok := client.Caches.Member(event.GuildID(), client.ID()); ok &&
 			client.Caches.MemberPermissionsInChannel(event.GuildChannel, member).Missing(discord.PermissionViewChannel) {
-			for _, guildThread := range client.Caches.GuildThreadsInChannel(event.ID()) {
+			for _, guildThread := range client.Caches.GuildThreadsInChannel(event.GuildID(), event.ID()) {
 				client.Caches.RemoveThreadMembersByThreadID(guildThread.ID())
-				client.Caches.RemoveChannel(guildThread.ID())
+				client.Caches.RemoveChannel(event.GuildID(), guildThread.ID())
 				client.EventManager.DispatchEvent(&events.ThreadHide{
 					GenericThread: &events.GenericThread{
 						GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
@@ -57,11 +57,11 @@ func gatewayHandlerChannelUpdate(client *bot.Client, sequenceNumber int, shardID
 }
 
 func gatewayHandlerChannelDelete(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventChannelDelete) {
-	client.Caches.RemoveChannel(event.ID())
+	client.Caches.RemoveChannel(event.GuildID(), event.ID())
 
-	for _, guildThread := range client.Caches.GuildThreadsInChannel(event.ID()) {
+	for _, guildThread := range client.Caches.GuildThreadsInChannel(event.GuildID(), event.ID()) {
 		client.Caches.RemoveThreadMembersByThreadID(guildThread.ID())
-		client.Caches.RemoveChannel(guildThread.ID())
+		client.Caches.RemoveChannel(event.GuildID(), guildThread.ID())
 	}
 
 	client.EventManager.DispatchEvent(&events.GuildChannelDelete{
@@ -92,7 +92,7 @@ func gatewayHandlerChannelPinsUpdate(client *bot.Client, sequenceNumber int, sha
 	}
 
 	var oldTime *time.Time
-	channel, ok := client.Caches.GuildMessageChannel(event.ChannelID)
+	channel, ok := client.Caches.GuildMessageChannel(*event.GuildID, event.ChannelID)
 	if ok {
 		oldTime = channel.LastPinTimestamp()
 		client.Caches.AddChannel(discord.ApplyLastPinTimestampToChannel(channel, event.LastPinTimestamp))
